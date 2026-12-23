@@ -105,18 +105,31 @@ button,select,input{font:inherit;color:inherit}
 .sheet .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .sheet button{min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#1a2d3b;font-weight:700;cursor:pointer}
 .sheet button.pri{background:var(--cy);color:#05232b;border-color:var(--cy)}
-#res{display:flex;flex-direction:column;gap:4px;margin-top:8px}
-#res button{text-align:left;min-height:44px;font-weight:500;background:#162836}
-#res b{font-weight:700}
+.res{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.res button{text-align:left;min-height:44px;font-weight:500;background:#162836}
+.res b{font-weight:700}
+.sheet select{margin-top:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chips button{min-height:36px!important;padding:0 12px!important;font-size:14px}
+.chips button.on{background:var(--cy);color:#05232b;border-color:var(--cy)}
+.sel{margin:6px 0 0;font-size:14px;font-weight:700;color:#5df0a4;min-height:1em}
 .note{font-size:13px;opacity:.7;margin:8px 0 0}
 </style>
 <div class="sheet" id="sdest"><div>
-  <h2>Nereye gidiyoruz?</h2>
-  <div id="demoFrom" style="display:none"><label for="dfrom">Demo başlangıcı</label><select id="dfrom"></select>
-    <label for="dmul">Demo hızı</label><select id="dmul"><option value="1">Gerçek hız (1x)</option><option value="3">3 kat hızlı</option><option value="8">8 kat hızlı</option></select></div>
-  <label for="q">Adres, sokak ya da yer ara</label><input id="q" type="search" placeholder="örn. Bağdat Caddesi, Forum İstanbul" autocomplete="off">
-  <div id="res"></div>
-  <label for="plist">Ya da listeden seç</label><select id="plist"></select>
+  <h2>Rota planla</h2>
+  <label for="qf">Nereden</label>
+  <div class="chips"><button id="fcur">Konumum</button><button id="fhome">Ev</button><button id="fsave">Bunu ev olarak kaydet</button></div>
+  <input id="qf" type="search" placeholder="Başlangıç adresi ara (örn. evinin sokağı)" autocomplete="off">
+  <div class="res" id="rf"></div>
+  <select id="pf" aria-label="Başlangıç listesi"></select>
+  <p class="sel" id="fsel"></p>
+  <label for="q">Nereye</label>
+  <div class="chips"><button id="thome">Ev</button></div>
+  <input id="q" type="search" placeholder="Varış adresi ara (örn. Bakırköy Meydanı)" autocomplete="off">
+  <div class="res" id="res"></div>
+  <select id="plist" aria-label="Varış listesi"></select>
+  <p class="sel" id="tsel"></p>
+  <div id="demoFrom" style="display:none"><label for="dmul">Demo hızı</label><select id="dmul"><option value="1">Gerçek hız (1x)</option><option value="3">3 kat hızlı</option><option value="8">8 kat hızlı</option></select></div>
   <div class="row"><button class="pri" id="dgo">Rotayı göster</button><button id="dcancel">Vazgeç</button></div>
   <p class="note" id="dmsg"></p>
 </div></div>
@@ -447,7 +460,7 @@ function astar(starts,goals,gx,gz){
 }
 function startSet(x,z,h){const nr=nearest(x,z,2)||nearest(x,z,10);if(!nr)return null;const w=nr.w,i=nr.s/2,A=w.nid[i],B=w.nid[i+1];
   const L=Math.hypot(nr.dx,nr.dz)||1;let t=((x-nr.ax)*nr.dx+(z-nr.az)*nr.dz)/(L*L);t=Math.max(0,Math.min(1,t));const sp=SPEED[w.t];
-  const fwd=(Math.sin(h)*nr.dx+(-Math.cos(h))*nr.dz)>=0;const out=[[B,(1-t)*L/sp+(fwd?0:10),nr.wi]];if(!(w.f&1))out.push([A,t*L/sp+(fwd?10:0),nr.wi]);
+  const any=!isFinite(h);const fwd=any||(Math.sin(h)*nr.dx+(-Math.cos(h))*nr.dz)>=0;const out=[[B,(1-t)*L/sp+(fwd?0:10),nr.wi]];if(!(w.f&1))out.push([A,t*L/sp+(fwd&&!any?10:0),nr.wi]);
   return {set:out,px:nr.ax+nr.dx*t,pz:nr.az+nr.dz*t}}
 function goalSet(x,z){const nr=nearest(x,z,3)||nearest(x,z,14);if(!nr)return null;const w=nr.w,i=nr.s/2;const L=Math.hypot(nr.dx,nr.dz)||1;
   let t=((x-nr.ax)*nr.dx+(z-nr.az)*nr.dz)/(L*L);t=Math.max(0,Math.min(1,t));const sp=SPEED[w.t];
@@ -459,8 +472,8 @@ function angleAt(pts,cum,i){ // giriş ve çıkış yönleri ~25 m
   return Math.atan2(ix*oz-iz*ox,ix*ox+iz*oz)*180/Math.PI} // + = sağ
 function nameAhead(r,k,cum){for(let j=k;j<r.ways.length;j++){const w=WAYS[r.ways[j]];if(w.name)return w.name;if(cum[j]-cum[k]>400)break}return ''}
 
-function computeRoute(){
-  if(!NAV.dest)return false;const st=startSet(S.x,S.z,S.h),gl=goalSet(NAV.dest[0],NAV.dest[1]);if(!st||!gl)return false;
+function computeRoute(st0){st0=st0||S;
+  if(!NAV.dest)return false;const st=startSet(st0.x,st0.z,st0.h),gl=goalSet(NAV.dest[0],NAV.dest[1]);if(!st||!gl)return false;
   const r=astar(st.set,gl.set,gl.px,gl.pz);if(!r)return false;
   const P=[st.px,st.pz];for(const n of r.nodes)P.push(G.x[n],G.z[n]);P.push(gl.px,gl.pz);
   const pts=new Float32Array(P);const n=pts.length/2,cum=new Float32Array(n);for(let i=1;i<n;i++)cum[i]=cum[i-1]+Math.hypot(pts[i*2]-pts[i*2-2],pts[i*2+1]-pts[i*2-1]);
@@ -587,28 +600,42 @@ function freeUI(){const ui=performance.now();if(ui-lastUI<300)return;lastUI=ui;i
   $('tdist').textContent='Serbest sürüş';$('tname').textContent=w?(w.name||'İsimsiz yol'):'Yol dışı';$('tsub').textContent=(w?TYPES[w.t]+' · ':'')+(near?near.n+' yakını':'');$('lanes').style.display='none';$('then').style.display='none'}
 
 // ================= hedef seçimi =================
-let MODE=null,pick=null;
-function openDest(demo){$('sdest').style.display='flex';$('demoFrom').style.display=demo?'':'none';$('dmsg').textContent='';$('res').innerHTML='';pick=null;$('sdest').dataset.demo=demo?'1':''}
-let qT=null;
-$('q').addEventListener('input',()=>{clearTimeout(qT);const v=$('q').value.trim();if(v.length<3){$('res').innerHTML='';return}qT=setTimeout(()=>search(v),450)});
-async function search(v){$('res').innerHTML='<p class="note">Aranıyor…</p>';
-  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=tr&countrycodes=tr&bounded=1&viewbox=27.9,41.65,29.98,40.75&q='+encodeURIComponent(v));const j=await r.json();
-    if(!j.length){$('res').innerHTML='<p class="note">Sonuç yok. Sokak adını ve ilçeyi birlikte yazmayı dene (örn. "Çınar Sokak Bahçelievler").</p>';return}
-    $('res').innerHTML='';for(const it of j){const b=document.createElement('button');const parts=it.display_name.split(', ');const t=document.createElement('b');t.textContent=parts[0];b.append(t,document.createTextNode(' · '+parts.slice(1,4).join(', ')));
-      b.onclick=()=>{pick=[+it.lat,+it.lon,parts[0]];[...$('res').children].forEach(x=>x.style.outline='');b.style.outline='2px solid var(--cy)';$('plist').value=''};$('res').append(b)}}
-  catch(e){$('res').innerHTML='<p class="note">Adres arama burada çalışmıyor (Claude önizlemesi dış sitelere bağlanamaz). Listeden seç.</p>'}}
-$('plist').onchange=()=>{pick=null;[...$('res').children].forEach(x=>x.style.outline='')};
+let MODE=null;const FROM={p:null},TO={p:null};
+const getHome=()=>{try{return JSON.parse(localStorage.getItem('ist-ev')||'null')}catch(e){return null}};
+function setPick(o,p){o.p=p;const isF=o===FROM;$(isF?'fsel':'tsel').textContent=p?(isF?'Başlangıç: ':'Varış: ')+p[2]:'';
+  if(isF){$('fcur').classList.toggle('on',!!p&&p[3]==='cur');$('fhome').classList.toggle('on',!!p&&p[3]==='home')}else $('thome').classList.toggle('on',!!p&&p[3]==='home');
+  [...$(isF?'rf':'res').children].forEach(x=>x.style.outline='')}
+function openDest(demo){$('sdest').style.display='flex';$('demoFrom').style.display=demo?'':'none';$('dmsg').textContent='';$('res').innerHTML='';$('rf').innerHTML='';$('sdest').dataset.demo=demo?'1':'';
+  const canCur=MODE==='gps'&&POS.has||MODE==='free';$('fcur').style.display=canCur?'':'none';
+  if(!FROM.p||(FROM.p[3]==='cur'&&!canCur)){if(canCur)setPick(FROM,[0,0,'Şu anki konumum','cur']);else{const h=getHome();if(h)setPick(FROM,[h[0],h[1],'Ev','home']);else{const p=PLACES.find(p=>p[0]==='Bahçelievler');setPick(FROM,[p[1],p[2],p[0]])}}}
+  else setPick(FROM,FROM.p);setPick(TO,TO.p);$('fhome').textContent=getHome()?'Ev':'Ev (kayıtlı değil)';$('thome').textContent=getHome()?'Ev':'Ev (kayıtlı değil)'}
+function bindSearch(inp,box,o){let tm=null;$(inp).addEventListener('input',()=>{clearTimeout(tm);const v=$(inp).value.trim();if(v.length<3){$(box).innerHTML='';return}tm=setTimeout(()=>search(v,box,o),450)})}
+async function search(v,box,o){$(box).innerHTML='<p class="note">Aranıyor…</p>';
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=tr&countrycodes=tr&bounded=1&viewbox=27.9,41.65,29.98,40.75&q='+encodeURIComponent(v));const j=await r.json();
+    if(!j.length){$(box).innerHTML='<p class="note">Sonuç yok. Sokak adını ve ilçeyi birlikte yaz (örn. "Çınar Sokak Bahçelievler").</p>';return}
+    $(box).innerHTML='';for(const it of j){const b=document.createElement('button');const parts=it.display_name.split(', ');const tt=document.createElement('b');tt.textContent=parts[0];b.append(tt,document.createTextNode(' · '+parts.slice(1,4).join(', ')));
+      b.onclick=()=>{setPick(o,[+it.lat,+it.lon,parts[0]+(parts[1]?', '+parts[1]:'')]);b.style.outline='2px solid var(--cy)'};$(box).append(b)}}
+  catch(e){$(box).innerHTML='<p class="note">Adres arama burada çalışmıyor (Claude önizlemesi dış sitelere bağlanamaz). Listeden seç; kendi adresinde arama çalışır.</p>'}}
+bindSearch('qf','rf',FROM);bindSearch('q','res',TO);
+$('pf').onchange=()=>{const i=$('pf').value;if(i!==''){const p=PLACES[+i];setPick(FROM,[p[1],p[2],p[0]])}$('pf').value=''};
+$('plist').onchange=()=>{const i=$('plist').value;if(i!==''){const p=PLACES[+i];setPick(TO,[p[1],p[2],p[0]])}$('plist').value=''};
+$('fcur').onclick=()=>setPick(FROM,[0,0,'Şu anki konumum','cur']);
+$('fhome').onclick=()=>{const h=getHome();if(h)setPick(FROM,[h[0],h[1],'Ev','home']);else $('dmsg').textContent='Ev kayıtlı değil: "Nereden" alanında evini arayıp seç, sonra "Bunu ev olarak kaydet"e bas.'};
+$('thome').onclick=()=>{const h=getHome();if(h)setPick(TO,[h[0],h[1],'Ev','home']);else $('dmsg').textContent='Ev kayıtlı değil: "Nereden" alanında evini arayıp seç, sonra "Bunu ev olarak kaydet"e bas.'};
+$('fsave').onclick=()=>{const p=FROM.p;if(!p||p[3]==='cur'||p[3]==='home'){$('dmsg').textContent='Önce "Nereden" alanında evinin adresini ara ve seç.';return}
+  try{localStorage.setItem('ist-ev',JSON.stringify([p[0],p[1],p[2]]));$('dmsg').textContent='Ev kaydedildi: '+p[2];setPick(FROM,[p[0],p[1],'Ev','home']);$('fhome').textContent='Ev';$('thome').textContent='Ev'}catch(e){$('dmsg').textContent='Bu tarayıcı kaydetmeye izin vermiyor.'}};
 $('dcancel').onclick=()=>{$('sdest').style.display='none';if(!MODE){$('start').style.display='grid'}};
-$('dgo').onclick=async()=>{let dest=pick;if(!dest){const i=$('plist').value;if(i==='')return;const p=PLACES[+i];dest=[p[1],p[2],p[0]]}
-  const demo=$('sdest').dataset.demo==='1';let sx,sz;
-  if(demo){const p=PLACES[+$('dfrom').value];[sx,sz]=toXZ(p[1],p[2])}else if(MODE==='free'){sx=S.x;sz=S.z}else if(!POS.has){$('dmsg').textContent='Henüz konum gelmedi, birkaç saniye bekle.';return}else{sx=POS.fx;sz=POS.fz}
+$('dgo').onclick=async()=>{const dest=TO.p;if(!dest){$('dmsg').textContent='Varış noktası seç.';return}const from=FROM.p;if(!from){$('dmsg').textContent='Başlangıç noktası seç.';return}
+  const demo=$('sdest').dataset.demo==='1';let sx,sz,sh=0;const cur=from[3]==='cur';
+  if(cur){if(MODE==='free'){sx=S.x;sz=S.z;sh=S.h}else if(POS.has){sx=POS.fx;sz=POS.fz;sh=POS.h}else{$('dmsg').textContent='Henüz konum gelmedi, birkaç saniye bekle.';return}}else[sx,sz]=toXZ(from[0],from[1]);
   const [dx,dz]=toXZ(dest[0],dest[1]);$('dmsg').textContent='Rota hesaplanıyor…';$('dgo').disabled=true;
   await Promise.all([ensureRegions(sx,sz,600),ensureRegions(dx,dz,600)]);ensureGraph();$('dgo').disabled=false;
-  if(MODE==='free'&&!demo){}else if(demo){const st=startSet(sx,sz,0);POS.has=false;S.x=st?st.px:sx;S.z=st?st.pz:sz;const nr=nearest(S.x,S.z,2);S.h=nr?Math.atan2(nr.dx,-nr.dz):0}else{S.x=POS.fx;S.z=POS.fz;S.h=POS.h}
-  NAV.dest=[dx,dz];NAV.destName=dest[2];
-  if(!computeRoute()){$('dmsg').textContent='Rota bulunamadı. Başka bir hedef dene.';return}
+  if(!cur)sh=NaN;
+  NAV.dest=[dx,dz];NAV.destName=dest[2];NAV.start={x:sx,z:sz,h:sh,cur};
+  if(!computeRoute(NAV.start)){$('dmsg').textContent='Rota bulunamadı. Başka bir nokta dene.';return}
   $('sdest').style.display='none';$('dmsg').textContent='';$('start').style.display='none';
-  openPreview(demo?'demo':MODE==='free'?'free':'gps')};
+  if(!MODE||demo){S.x=NAV.pts[0];S.z=NAV.pts[1];camInit=true}
+  openPreview(demo||!MODE?'demo':cur?(MODE==='free'?'free':'gps'):(MODE==='free'?'freeAt':'sim'))};
 
 // ================= serbest gezinti =================
 const FREE={v:0};const keys={},tin={l:0,r:0,g:0,b:0};
@@ -641,7 +668,7 @@ function openPreview(after){PREV.on=true;PREV.after=after;PREV.step=-1;NAV.on=fa
   const total=NAV.cum[NAV.cum.length-1];const t=new Date(Date.now()+NAV.time*1000);
   $('psum').innerHTML='';$('psum').append(fmtD(total)+' · '+Math.max(1,Math.round(NAV.time/60))+' dk · ');const sp=document.createElement('span');sp.textContent=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+' varış';$('psum').append(sp);
   const st=$('steps');st.innerHTML='';NAV.man.forEach((m,i)=>{const b=document.createElement('button');const ic=document.createElement('i');ic.textContent=glyph(m);const tx=document.createElement('span');tx.textContent=m.end?'Varış: '+NAV.destName:verbOf(m)+(m.name?' → '+m.name:'');const em=document.createElement('em');em.textContent=fmtD(NAV.cum[m.i]);b.append(ic,tx,em);b.onclick=()=>showStep(i);st.append(b)});
-  $('prev').style.display='flex';$('pgo').textContent=after==='demo'?'Demo sürüşü başlat':after==='free'?'Başlat (kendim süreceğim)':'Navigasyonu başlat';
+  $('prev').style.display='flex';$('pgo').textContent=after==='demo'?'Demo sürüşü başlat':after==='free'||after==='freeAt'?'Başlat (kendim süreceğim)':after==='sim'?'Rotayı sürerek izle':'Navigasyonu başlat';
   iconSVG(null);$('tdist').textContent='Rota önizleme';$('tname').textContent=NAV.destName;$('tsub').textContent=NAV.man.length-1+' dönüş';$('lanes').style.display='none';$('then').style.display='none';
   $('eta1').textContent=fmtD(total);$('eta2').textContent='Henüz başlamadı';showAll()}
 function showAll(){PREV.view='all';PREV.step=-1;[...$('steps').children].forEach(b=>b.classList.remove('on'));const p=NAV.pts;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<p.length;i+=2){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);z0=Math.min(z0,p[i+1]);z1=Math.max(z1,p[i+1])}
@@ -661,7 +688,8 @@ function stopRoute(){NAV.on=false;NAV.pts=null;stopDemo();if(NAV.mesh){scene.rem
 $('pall').onclick=showAll;$('pprev').onclick=()=>showStep(Math.max(0,PREV.step-1));$('pnext').onclick=()=>showStep(Math.min(NAV.man.length-1,PREV.step+1));
 $('pclose').onclick=()=>{closePreview();stopRoute()};
 $('pgo').onclick=()=>{const a=PREV.after;closePreview();NAV.on=true;NAV.idx=0;NAV.said={};
-  if(a==='demo'){MODE='demo';DEMO.on=true;DEMO.d=0;DEMO.v=0;DEMO.acc=1;DEMO.mul=+$('dmul').value;POS.has=false;S.x=NAV.pts[0];S.z=NAV.pts[1]}
+  if(a==='demo'||a==='sim'){if(a==='sim')DEMO.back=MODE;MODE='demo';DEMO.on=true;DEMO.d=0;DEMO.v=0;DEMO.acc=1;DEMO.mul=a==='sim'?3:+$('dmul').value;POS.has=false;S.x=NAV.pts[0];S.z=NAV.pts[1];camInit=true}
+  if(a==='freeAt'){placeCar(NAV.pts[0],NAV.pts[1]);const p=NAV.pts;S.h=Math.atan2(p[2]-p[0],-(p[3]-p[1]));updateTiles(S.x,S.z,true)}
   say(NAV.destName+' için rota başladı. '+spk(fmtD(NAV.cum[NAV.cum.length-1])))};
 $('pfly').onclick=()=>{closePreview();NAV.on=true;NAV.idx=0;NAV.said={};const prevMode=MODE;MODE='demo';DEMO.on=true;DEMO.d=0;DEMO.v=0;DEMO.acc=1;DEMO.mul=8;POS.has=false;S.x=NAV.pts[0];S.z=NAV.pts[1];DEMO.back=prevMode};
 
@@ -711,8 +739,7 @@ async function load(){
   sprog.textContent='Kıyılar ve tabelalar hazırlanıyor…';await new Promise(r=>setTimeout(r,30));
   GROUND=groundCanvas(COAST);buildGround(GROUND.cv);for(const wi of added)tileAdd(wi);prepareSigns();setTheme(true);
   const opts=PLACES.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
-  $('plist').innerHTML='<option value="">— Yer seç —</option>'+opts;$('dfrom').innerHTML=opts;
-  $('dfrom').value=String(PLACES.findIndex(p=>p[0]==='Bahçelievler'));$('plist').value=String(PLACES.findIndex(p=>p[0]==='İstanbul Havalimanı'));
+  $('pf').innerHTML='<option value="">— Listeden başlangıç seç —</option>'+opts;$('plist').innerHTML='<option value="">— Listeden varış seç —</option>'+opts;{const p=PLACES.find(p=>p[0]==='İstanbul Havalimanı');setPick(TO,[p[1],p[2],p[0]])}
   const [x,z]=toXZ(41.0445,29.0290);S.x=x;S.z=z;S.y=0.5;
   READY=true;sprog.textContent=added.length.toLocaleString('tr-TR')+' ana yol hazır; sokaklar gittiğin bölgede yüklenir';$('sgps').disabled=false;$('sdemo').disabled=false;$('sfree').disabled=false;$('fplace').innerHTML=opts;$('fplace').value=String(PLACES.findIndex(p=>p[0]==='Bahçelievler'));
 }
