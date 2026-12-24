@@ -574,7 +574,12 @@ function drawRoute(){if(NAV.man&&NAV.pts)enrich();buildGuide(null);JV.want=0;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
   NAV.mesh=new THREE.Mesh(g,routeMat);NAV.mesh.frustumCulled=false;NAV.mesh.renderOrder=2;scene.add(NAV.mesh);
   if(!NAV.beacon){NAV.beacon=new THREE.Mesh(new THREE.CylinderGeometry(4,4,500,20,1,true),new THREE.MeshBasicMaterial({color:0x5df0a4,transparent:true,opacity:0.4,depthWrite:false,side:THREE.DoubleSide,fog:false}));scene.add(NAV.beacon)}
-  NAV.beacon.visible=true;NAV.beacon.position.set(p[(n-1)*2],250,p[(n-1)*2+1]);
+  const ex=NAV.dest?NAV.dest[0]:p[(n-1)*2],ez=NAV.dest?NAV.dest[1]:p[(n-1)*2+1];NAV.beacon.visible=true;NAV.beacon.position.set(ex,250,ez);
+  if(NAV.tail){scene.remove(NAV.tail);NAV.tail.geometry.dispose();NAV.tail=null}
+  const lx=p[(n-1)*2],lz=p[(n-1)*2+1],gap=Math.hypot(ex-lx,ez-lz);NAV.gap=gap;
+  if(gap>6){const pos=[],idx=[];const ux=(ex-lx)/gap,uz=(ez-lz)/gap;const y=heightOnWay(WAYS[NAV.wayAt[n-1]],lx,lz)+0.3;
+    for(let d=0;d<gap;d+=4){const a=d,b=Math.min(gap,d+2.5);const v=pos.length/3;pos.push(lx+ux*a-uz*0.8,y,lz+uz*a+ux*0.8,lx+ux*a+uz*0.8,y,lz+uz*a-ux*0.8,lx+ux*b-uz*0.8,y,lz+uz*b+ux*0.8,lx+ux*b+uz*0.8,y,lz+uz*b-ux*0.8);idx.push(v,v+1,v+2,v+1,v+3,v+2)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);NAV.tail=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide,depthTest:false,transparent:true,opacity:0.9}));NAV.tail.renderOrder=3;NAV.tail.frustumCulled=false;scene.add(NAV.tail)}
 }
 
 // ================= konum (GPS / demo) =================
@@ -588,22 +593,33 @@ function matchRoad(x,z,h,v){const cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);le
       let sc=Math.max(0,d-w.w/2)+(v>2?diff*180/Math.PI*0.35:0)-(NAV.on&&NAV.wayset&&NAV.wayset.has(a[n])?7:0)+(w.t>=10?3:0);
       if(sc<bs){bs=sc;best={x:px,z:pz,h:sh,w,y:heightAt(w,s,t)}}}}
   return best}
+let jumpN=0;
 function onFix(lat,lon,speed,heading,acc,dispSpeed){
-  const now=performance.now();const [x,z]=toXZ(lat,lon);
+  const now=performance.now();let [x,z]=toXZ(lat,lon);acc=acc||10;
+  if(POS.has&&dispSpeed==null){const dtf=Math.max(0.2,(now-POS.ft)/1000),jump=Math.hypot(x-POS.rx,z-POS.rz);
+    // kötü ölçümleri ele: çok düşük doğruluk ya da imkânsız sıçrama
+    if(acc>60&&POS.acc<30&&dtf<6)return;
+    if(jump/dtf>70&&jumpN<3){jumpN++;return}jumpN=0;
+    // doğruluğa göre yumuşatma: zayıf sinyalde tahmini konuma daha çok güven
+    const w=Math.min(0.6,acc/(acc+20)),px=POS.rx+Math.sin(POS.h)*POS.v*dtf,pz=POS.rz-Math.cos(POS.h)*POS.v*dtf;if(POS.v>1.5){x=x*(1-w)+px*w;z=z*(1-w)+pz*w}}
   let v=speed;if(v==null||!isFinite(v)){v=POS.has?Math.hypot(x-POS.rx,z-POS.rz)/Math.max(0.2,(now-POS.ft)/1000):0}
   let h;if(heading!=null&&isFinite(heading)&&v>1.2)h=heading*Math.PI/180;else if(POS.has&&Math.hypot(x-POS.rx,z-POS.rz)>4)h=Math.atan2(x-POS.rx,-(z-POS.rz));else h=POS.h;
   const m=matchRoad(x,z,h,v);
   POS.rx=x;POS.rz=z;POS.v=v;POS.vd=dispSpeed!=null?dispSpeed:v;POS.acc=acc||0;POS.ft=now;
   if(m){POS.fx=m.x;POS.fz=m.z;POS.fy=m.y;POS.h=v>1.2?m.h:POS.h;POS.way=m.w}else{POS.fx=x;POS.fz=z;POS.fy=0.3;POS.h=h;POS.way=null}
   if(!POS.has){POS.has=true;S.x=POS.fx;S.z=POS.fz;S.h=POS.h;S.y=POS.fy;camInit=true}
-  $('gpsw').style.display=acc>35?'block':'none';
+  $('gpsw').textContent='GPS zayıf ('+Math.round(acc)+' m)';$('gpsw').style.display=acc>35?'block':'none';
 }
 let watchId=null,wakeLock=null;
 async function keepAwake(){try{wakeLock=await navigator.wakeLock?.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MODE)keepAwake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MODE){keepAwake();if(MODE==='gps')startWatch()}});
+let wdT=0;function gpsWatchdog(now){if(MODE!=='gps'||watchId==null||document.hidden||now-wdT<2000)return;wdT=now;const age=(now-POS.ft)/1000;
+  if(age>5&&!DR.on){$('gpsw').textContent='GPS aranıyor…';$('gpsw').style.display='block'}if(age>12){startWatch();POS.ft=now-6000}}
 function startGPS(){
   stopDemo();if(!('geolocation' in navigator)){$('smsg').textContent='Bu cihaz konum vermiyor.';return}
   $('smsg').textContent='Konum izni isteniyor…';
+  startWatch()}
+function startWatch(){if(watchId!=null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}}
   try{watchId=navigator.geolocation.watchPosition(p=>{if(DEMO.on)return;const c=p.coords;
       if(c.latitude<40.75||c.latitude>41.65||c.longitude<27.9||c.longitude>29.98){$('smsg').textContent='Konumun İstanbul haritasının dışında görünüyor. Demo sürüşü deneyebilirsin.';return}
       onFix(c.latitude,c.longitude,c.speed,c.heading,c.accuracy);if(MODE!=='gps'){MODE='gps';$('start').style.display='none';keepAwake();openDest(false)}},
@@ -671,7 +687,7 @@ function buildGuide(m){if(guide){scene.remove(guide);guide.geometry.dispose();gu
   const hb=pts[n-head-1],tip=pts[n-1];let dx=tip.x-hb.x,dz=tip.z-hb.z;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;const y=heightOnWay(WAYS[NAV.wayAt[tip.i]],tip.x,tip.z)+1.6;const v=pos.length/3;
   pos.push(hb.x-dz*W*2.6,y,hb.z+dx*W*2.6,hb.x+dz*W*2.6,y,hb.z-dx*W*2.6,tip.x+dx*4,y,tip.z+dz*4);idx.push(v,v+1,v+2);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);guide=new THREE.Mesh(g,guideMat);guide.renderOrder=6;guide.frustumCulled=false;scene.add(guide)}
-const JV={k:0,want:0,p:null,hw:false},DR={on:false,d:0};
+const JV={k:0,want:0,p:null,hw:false},DR={on:false,d:0},CAMS={back:24,up:17,ahead:34,h:0};
 const mmc=$('mm'),mmx=mmc.getContext('2d');let mmF=0;
 function drawMM(m,dm){const show=NAV.on&&!PREV.on&&JV.k<0.5;mmc.style.display=show?'block':'none';if(!show||(mmF++%5))return;
   const W=240,R=m&&m.hw?1300:550,sc=(W/2)/R,cx=W/2,cy=W*0.62,ch=Math.cos(S.h),sh=Math.sin(S.h);const P=(x,z)=>{const dx=x-S.x,dz=z-S.z;return [cx+(dx*ch+dz*sh)*sc,cy+(-dx*sh+dz*ch)*sc]};
@@ -696,10 +712,10 @@ function navUpdate(dt){
   const jvd=m.hw?450:160;JV.want=(!m.end&&!m.simple&&dm<jvd)?1:0;JV.p=routeAt(NAV.cum[m.i]);JV.hw=m.hw;
   if(guideFor!==m.i)buildGuide(m);if(guide)guide.visible=dm<(m.hw?1500:400);drawMM(m,dm);
   const ui=performance.now();if(ui-lastUI<200)return;lastUI=ui;
-  if(left<30){iconSVG({end:true});$('tdist').textContent='Vardın';$('tname').textContent=NAV.destName;$('tsub').textContent='';$('lanes').style.display='none';$('then').style.display='none';$('sign').style.display='none';$('tbar').style.width='0';$('eta1').textContent='Varış noktası';$('eta2').textContent='';if(!NAV.said.end){NAV.said.end=1;say('Varış noktasına ulaştınız')}return}
+  if(left<30){iconSVG({end:true});$('tdist').textContent='Vardın';$('tname').textContent=NAV.destName;let side='';if(NAV.gap>15){const k=n-1,dx=p[k*2]-p[k*2-2],dz=p[k*2+1]-p[k*2-1],vx=NAV.dest[0]-p[k*2],vz=NAV.dest[1]-p[k*2+1];side='Tam nokta yolun '+Math.round(NAV.gap)+' m '+((-dz*vx+dx*vz)>0?'sağında':'solunda')+' (sarı kesikli çizgi)'}$('tsub').textContent=side;$('lanes').style.display='none';$('then').style.display='none';$('sign').style.display='none';$('tbar').style.width='0';$('eta1').textContent='Varış noktası';$('eta2').textContent='';if(!NAV.said.end){NAV.said.end=1;say('Varış noktasına ulaştınız'+(NAV.gap>15?'. Hedef yolun '+Math.round(NAV.gap)+' metre '+($('tsub').textContent.includes('sağında')?'sağında':'solunda'):''))}return}
   iconSVG(m);$('tdist').textContent=fmtD(dm);$('tname').textContent=m.end?NAV.destName:m.stop?m.name:(m.sign?m.sign.d.join(' / '):(m.name||verbOf(m)));const cur=POS.way&&POS.way.name?POS.way.name.replace(/ \(.*\)$/,''):'';const long=dm>(m.hw?3000:1500);$('tsub').textContent=long&&cur?'Önce '+fmtD(dm)+' '+cur+' boyunca devam':(m.end?'Varış noktası':verbOf(m)+(m.sign&&m.name?' · '+m.name:''));
   const near=m.hw?2500:500;$('tbar').style.width=dm<near?Math.max(0,100-dm/near*100)+'%':'0';
-  if(dm<near&&!m.end&&!m.stop)signHTML(m);else $('sign').style.display='none';
+  if(dm<near&&!m.end&&!m.stop&&!(m.simple&&!m.sign))signHTML(m);else $('sign').style.display='none';
   const cw=m.win||(POS.way&&POS.way.t<10?POS.way:null);const li=dm<(m.hw?2200:450)?laneInfo(m,cw):null;$('lanes').style.display=li&&!li.all?'flex':'none';if(li&&!li.all)$('lanes').innerHTML=laneHTML(li);
   const nx=NAV.man[mi+1];if(nx&&mi>=0&&NAV.cum[nx.i]-NAV.cum[m.i]<(m.hw?600:300)&&!m.end&&!m.stop){$('then').style.display='block';$('then').textContent='Hemen sonra: '+verbOf(nx).toLowerCase()+(nx.sign?' ('+nx.sign.d[0]+')':'')}else $('then').style.display='none';
   const secs=NAV.time*left/NAV.cum[n-1];const t=new Date(Date.now()+secs*1000);
@@ -856,7 +872,7 @@ function showStep(i){PREV.view='step';PREV.step=i;[...$('steps').children].forEa
   iconSVG(m);$('tdist').textContent=fmtD(NAV.cum[m.i]-d);$('tname').textContent=m.end?NAV.destName:(m.sign?m.sign.d.join(' / '):(m.name||verbOf(m)));$('tsub').textContent=(i+1)+'/'+NAV.man.length+' · '+verbOf(m)+(m.sign&&m.name?' · '+m.name:'');
   const li=laneInfo(m,m.win||w);$('lanes').style.display=li&&!li.all?'flex':'none';if(li&&!li.all)$('lanes').innerHTML=laneHTML(li);if(!m.end)signHTML(m);else $('sign').style.display='none'}
 function closePreview(){PREV.on=false;for(const m of altMeshes){scene.remove(m);m.geometry.dispose()}altMeshes=[];$('prev').style.display='none';if(ovMesh)ovMesh.visible=false;camInit=true;applyModeUI()}
-function stopRoute(){buildGuide(null);JV.want=0;$('sign').style.display='none';$('tbar').style.width='0';NAV.on=false;NAV.pts=null;stopDemo();if(NAV.mesh){scene.remove(NAV.mesh);NAV.mesh=null}if(NAV.beacon)NAV.beacon.visible=false;if(ovMesh){scene.remove(ovMesh);ovMesh=null}$('eta1').textContent='Hedef yok';$('eta2').textContent='Hedef seçmek için "Hedef"e dokun';applyModeUI()}
+function stopRoute(){if(NAV.tail){scene.remove(NAV.tail);NAV.tail=null}buildGuide(null);JV.want=0;$('sign').style.display='none';$('tbar').style.width='0';NAV.on=false;NAV.pts=null;stopDemo();if(NAV.mesh){scene.remove(NAV.mesh);NAV.mesh=null}if(NAV.beacon)NAV.beacon.visible=false;if(ovMesh){scene.remove(ovMesh);ovMesh=null}$('eta1').textContent='Hedef yok';$('eta2').textContent='Hedef seçmek için "Hedef"e dokun';applyModeUI()}
 $('pall').onclick=showAll;$('pprev').onclick=()=>showStep(Math.max(0,PREV.step-1));$('pnext').onclick=()=>showStep(Math.min(NAV.man.length-1,PREV.step+1));
 $('pclose').onclick=()=>{closePreview();stopRoute()};
 function startDemoRun(mul,back){NAV.on=true;NAV.idx=0;NAV.said={};DEMO.back=back;MODE='demo';DEMO.on=true;DEMO.d=0;DEMO.v=0;DEMO.acc=1;DEMO.mul=mul;POS.has=false;S.x=NAV.pts[0];S.z=NAV.pts[1];S.h=Math.atan2(NAV.pts[2]-NAV.pts[0],-(NAV.pts[3]-NAV.pts[1]));camInit=true;applyModeUI()}
@@ -884,7 +900,7 @@ function updateTiles(x,z,force){const now=performance.now();if(!force&&now-lastT
 function setFog(dist){const n=Math.max(350,dist*0.9),f=Math.max(2400,dist*2.6+1500);scene.fog.near=n;scene.fog.far=f;for(const m of [roadMat,routeMat]){m.uniforms.fogNear.value=n;m.uniforms.fogFar.value=f}
   const nf=f*1.25,nn=Math.max(2,dist/300);if(Math.abs(camera.far-nf)>1||Math.abs(camera.near-nn)>0.5){camera.far=nf;camera.near=nn;camera.updateProjectionMatrix()}}
 function tick(now){requestAnimationFrame(tick);const dt=Math.min(0.1,(now-last)/1000);last=now;if(!READY)return;
-  demoStep(dt);
+  demoStep(dt);gpsWatchdog(now);
   const rawAge=(now-POS.ft)/1000;
   if(POS.has&&MODE==='gps'&&NAV.on&&NAV.pts&&rawAge>2.5&&rawAge<90&&POS.v>3){if(!DR.on){DR.on=true;DR.d=NAV.along||0;setStatus('GPS sinyali yok · tahmini konum')}DR.d=Math.min(NAV.cum[NAV.cum.length-1],DR.d+POS.v*dt);const q=routeAt(DR.d);S.x=q.x;S.z=q.z;S.h=angLerp(S.h,q.h,1-Math.exp(-dt*4));S.y+=(heightOnWay(WAYS[NAV.wayAt[q.i]],q.x,q.z)-S.y)*Math.min(1,dt*3)}
   else if(POS.has){if(DR.on){DR.on=false;setStatus('')}const age=Math.min(1.6,(now-POS.ft)/1000);const fx=Math.sin(POS.h),fz=-Math.cos(POS.h);
@@ -896,11 +912,15 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(0.1,(now-last)/
   if(useCtl){if(CAM.on){CAM.t+=dt;let k=Math.min(1,CAM.t/CAM.dur);k=k*k*(3-2*k);camera.position.lerpVectors(CAM.p0,CAM.p1,k);controls.target.lerpVectors(CAM.t0,CAM.t1,k);camera.lookAt(controls.target);if(k>=1){CAM.on=false}controls.enabled=false}
     else{controls.enabled=true;controls.update()}
     fxp=controls.target.x;fzp=controls.target.z;VIEWD=camera.position.distanceTo(controls.target)}
-  else{controls.enabled=false;const port=innerHeight>innerWidth;const local=POS.way&&POS.way.t>=8;const back=local?20:port?24:20,up=local?19:port?17:12,ahead=local?14:port?34:28;
-    camPos.set(S.x-fx*back,S.y+up,S.z-fz*back);look.set(S.x+fx*ahead,S.y,S.z+fz*ahead);
-    JV.k+=(JV.want-JV.k)*Math.min(1,dt*1.5);if(JV.k>0.01&&JV.p){const P=JV.p,dx=P.x-S.x,dz=P.z-S.z;const hgt=JV.hw?55:40;jc.set(S.x-fx*hgt*0.55,S.y+hgt,S.z-fz*hgt*0.55);jl.set(S.x+dx*0.3+fx*8,S.y,S.z+dz*0.3+fz*8);camPos.lerp(jc,JV.k);look.lerp(jl,JV.k)}car.scale.setScalar(1.2+JV.k*0.45);
-    if(camInit){camera.position.copy(camPos);camInit=false}else camera.position.lerp(camPos,1-Math.exp(-dt*3));
-    camLook.lerp(look,camInit?1:1-Math.exp(-dt*4));camera.lookAt(camLook);fxp=S.x;fzp=S.z;VIEWD=30}
+  else{controls.enabled=false;const port=innerHeight>innerWidth;const local=POS.way&&POS.way.t>=8;
+    // yumuşak kamera: kavşakta sadece yükselip geri çekilir, yana kaymaz
+    JV.k+=(JV.want-JV.k)*Math.min(1,dt*0.9);const e=JV.k*JV.k*(3-2*JV.k);
+    CAMS.back+=((local?20:port?24:20)-CAMS.back)*Math.min(1,dt*0.8);CAMS.up+=((local?19:port?17:12)-CAMS.up)*Math.min(1,dt*0.8);CAMS.ahead+=((local?14:port?34:28)-CAMS.ahead)*Math.min(1,dt*0.8);
+    const back=CAMS.back*(1+e*0.7),up=CAMS.up*(1+e*(JV.hw?2.0:1.6)),ahead=CAMS.ahead*(1-e*0.5);
+    if(camInit)CAMS.h=S.h;else CAMS.h=angLerp(CAMS.h,S.h,1-Math.exp(-dt*2.2));const cx=Math.sin(CAMS.h),cz=-Math.cos(CAMS.h);
+    camPos.set(S.x-cx*back,S.y+up,S.z-cz*back);look.set(S.x+cx*ahead,S.y,S.z+cz*ahead);car.scale.setScalar(1.2+e*0.35);
+    if(camInit){camera.position.copy(camPos);camLook.copy(look);camInit=false}else{camera.position.lerp(camPos,1-Math.exp(-dt*4));camLook.lerp(look,1-Math.exp(-dt*5))}
+    camera.lookAt(camLook);fxp=S.x;fzp=S.z;VIEWD=30}
   setFog(useCtl?VIEWD:30);updateTiles(fxp,fzp,false);
   if(ovRoads)ovRoads.visible=useCtl&&VIEWD>2200;
   if(PREV.on&&NAV.pts){const want=Math.max(4,VIEWD/260);if(!ovMesh||want/ovW>1.6||ovW/want>1.6){buildOverviewRoute(want);drawAltLines()}for(const m of altMeshes)m.visible=VIEWD>900;ovMesh.visible=VIEWD>900}else if(ovMesh)ovMesh.visible=false;
