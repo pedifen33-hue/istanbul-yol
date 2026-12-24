@@ -123,6 +123,8 @@ button,select,input{font:inherit;color:inherit}
 .res button{text-align:left;min-height:44px;font-weight:500;background:#162836}
 .res b{font-weight:700}
 .sheet select{margin-top:6px}
+.savedrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.savedrow button{min-height:34px!important;padding:0 10px!important;font-size:13px;font-weight:600;background:#1c3a33}
+.keep{display:none;gap:6px;margin-top:6px}.keep input{flex:1;min-height:40px!important}.keep button{min-height:40px!important;padding:0 12px!important}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .chips button{min-height:36px!important;padding:0 12px!important;font-size:14px}
 .chips button.on{background:var(--cy);color:#05232b;border-color:var(--cy)}
@@ -133,16 +135,19 @@ button,select,input{font:inherit;color:inherit}
   <h2>Rota planla</h2>
   <label for="qf">Nereden</label>
   <div class="chips"><button id="fcur">Konumum</button><button id="fctr">Harita merkezi</button><button id="fhome">Ev</button><button id="fsave">Bunu ev olarak kaydet</button></div>
-  <input id="qf" type="search" placeholder="Başlangıç adresi ara (örn. evinin sokağı)" autocomplete="off">
+  <input id="qf" type="search" placeholder="Adres, sokak ya da koordinat yapıştır" autocomplete="off">
   <div class="res" id="rf"></div>
   <select id="pf" aria-label="Başlangıç listesi"></select>
-  <p class="sel" id="fsel"></p>
+  <div class="savedrow" id="fsv"></div>
+  <p class="sel" id="fsel"></p><div class="keep" id="fkeep"><input id="fkn" placeholder="Bu yere bir ad ver"><button id="fkb">Kaydet</button></div>
   <label for="q">Nereye</label>
   <div class="chips"><button id="thome">Ev</button><button id="tctr">Harita merkezi</button></div>
-  <input id="q" type="search" placeholder="Varış adresi ara (örn. Bakırköy Meydanı)" autocomplete="off">
+  <input id="q" type="search" placeholder="Adres, sokak ya da koordinat yapıştır" autocomplete="off">
   <div class="res" id="res"></div>
   <select id="plist" aria-label="Varış listesi"></select>
-  <p class="sel" id="tsel"></p>
+  <div class="savedrow" id="tsv"></div>
+  <p class="sel" id="tsel"></p><div class="keep" id="tkeep"><input id="tkn" placeholder="Bu yere bir ad ver"><button id="tkb">Kaydet</button></div>
+  <p class="note">Bulamadığın bir yer mi var? Google Haritalar'da o noktaya basılı tut, üstte çıkan koordinatı (örn. 41.0012, 28.8345) kopyalayıp buradaki arama kutusuna yapıştır.</p>
   <div id="demoFrom" style="display:none"><label for="dmul">Demo hızı</label><select id="dmul"><option value="1">Gerçek hız (1x)</option><option value="3">3 kat hızlı</option><option value="8">8 kat hızlı</option></select></div>
   <div class="row"><button class="pri" id="dgo">Rotayı göster</button><button id="dcancel">Vazgeç</button></div>
   <p class="note" id="dmsg"></p>
@@ -659,15 +664,19 @@ function freeUI(){const ui=performance.now();if(ui-lastUI<300)return;lastUI=ui;i
 
 // ================= hedef seçimi =================
 let MODE=null;const FROM={p:null},TO={p:null};
+const getSaved=()=>{try{return JSON.parse(localStorage.getItem('ist-yerler')||'[]')}catch(e){return []}};
+function renderSaved(){for(const [box,o] of [['fsv',FROM],['tsv',TO]]){const el=$(box);el.innerHTML='';for(const s of getSaved().slice(-8).reverse()){const b=document.createElement('button');b.textContent='★ '+s[2];b.onclick=()=>setPick(o,[s[0],s[1],s[2]]);el.append(b)}}}
+function keepRow(o){const isF=o===FROM;const k=$(isF?'fkeep':'tkeep');const p=o.p;const show=p&&p[3]!=='cur'&&p[3]!=='home'&&!getSaved().some(s=>Math.abs(s[0]-p[0])<1e-5&&Math.abs(s[1]-p[1])<1e-5);k.style.display=show?'flex':'none';if(show)$(isF?'fkn':'tkn').value=p[2].split(',')[0]}
+for(const [o,inp,btn] of [[FROM,'fkn','fkb'],[TO,'tkn','tkb']])$(btn).onclick=()=>{const p=o.p;if(!p)return;const nm=$(inp).value.trim()||p[2];const L=getSaved().filter(s=>!(Math.abs(s[0]-p[0])<1e-5&&Math.abs(s[1]-p[1])<1e-5));L.push([p[0],p[1],nm]);try{localStorage.setItem('ist-yerler',JSON.stringify(L.slice(-30)));$('dmsg').textContent='Kaydedildi: '+nm;setPick(o,[p[0],p[1],nm]);renderSaved()}catch(e){$('dmsg').textContent='Bu tarayıcı kaydetmeye izin vermiyor.'}};
 const getHome=()=>{try{return JSON.parse(localStorage.getItem('ist-ev')||'null')}catch(e){return null}};
 function setPick(o,p){o.p=p;const isF=o===FROM;$(isF?'fsel':'tsel').textContent=p?(isF?'Başlangıç: ':'Varış: ')+p[2]:'';
   if(isF){$('fcur').classList.toggle('on',!!p&&p[3]==='cur');$('fhome').classList.toggle('on',!!p&&p[3]==='home')}else $('thome').classList.toggle('on',!!p&&p[3]==='home');
-  [...$(isF?'rf':'res').children].forEach(x=>x.style.outline='')}
-function openDest(demo){$('sdest').style.display='flex';$('demoFrom').style.display=demo?'':'none';$('dmsg').textContent='';$('res').innerHTML='';$('rf').innerHTML='';$('sdest').dataset.demo=demo?'1':'';
+  [...$(isF?'rf':'res').children].forEach(x=>x.style.outline='');keepRow(o)}
+function openDest(demo){renderSaved();$('sdest').style.display='flex';$('demoFrom').style.display=demo?'':'none';$('dmsg').textContent='';$('res').innerHTML='';$('rf').innerHTML='';$('sdest').dataset.demo=demo?'1':'';
   const canCur=MODE==='gps'&&POS.has;$('fcur').style.display=canCur?'':'none';$('fctr').style.display=MODE==='map'?'':'none';$('tctr').style.display=MODE==='map'?'':'none';
   if(!FROM.p||(FROM.p[3]==='cur'&&!canCur)){if(canCur)setPick(FROM,[0,0,'Şu anki konumum','cur']);else{const h=getHome();if(h)setPick(FROM,[h[0],h[1],'Ev','home']);else{const p=PLACES.find(p=>p[0]==='Bahçelievler');setPick(FROM,[p[1],p[2],p[0]])}}}
   else setPick(FROM,FROM.p);setPick(TO,TO.p);$('fhome').textContent=getHome()?'Ev':'Ev (kayıtlı değil)';$('thome').textContent=getHome()?'Ev':'Ev (kayıtlı değil)'}
-function bindSearch(inp,box,o){let tm=null;$(inp).addEventListener('focus',loadAra);$(inp).addEventListener('input',()=>{clearTimeout(tm);const v=$(inp).value.trim();if(v.length<2){$(box).innerHTML='';return}tm=setTimeout(()=>search(v,box,o),300)})}
+function bindSearch(inp,box,o){let tm=null;$(inp).addEventListener('focus',loadAra);$(inp).addEventListener('input',()=>{clearTimeout(tm);const v=$(inp).value.trim();if(v.length<2){$(box).innerHTML='';return}tm=setTimeout(()=>search(v,box,o),parseCoord(v)?0:300)})}
 let ARA=null,araP=null;
 const norm=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ');
 const ABR={sk:'sok',sok:'sok',sokak:'sok',sokagi:'sok',cd:'cad',cad:'cad',cadde:'cad',caddesi:'cad',bulvari:'bulv',blv:'bulv',bulv:'bulv',mah:'mah',mh:'mah',mahallesi:'mah',meydani:'meyd',meyd:'meyd'};
@@ -680,8 +689,13 @@ function localSearch(v){const q=norm(v).split(' ').filter(Boolean).map(canon);if
   out.sort((a,b)=>b[0]-a[0]);return out.slice(0,8).map(x=>x[1])}
 function resBtn(box,o,title,sub,lat,lon,label){const b=document.createElement('button');const tt=document.createElement('b');tt.textContent=title;b.append(tt,document.createTextNode(sub?' · '+sub:''));
   b.onclick=()=>{setPick(o,[lat,lon,label]);b.style.outline='2px solid var(--cy)'};$(box).append(b)}
-async function search(v,box,o){$(box).innerHTML='<p class="note">Aranıyor…</p>';await loadAra();
-  const loc=localSearch(v);$(box).innerHTML='';for(const e of loc)resBtn(box,o,e.n,e.d,e.la,e.lo,e.n+(e.d?' ('+e.d+')':''));
+function parseCoord(v){let m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|ll|query|destination|daddr)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/)||v.match(/^\s*(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)\s*$/);
+  if(!m)return null;const a=+m[1],b=+m[2];if(a>40.6&&a<41.8&&b>27.7&&b<30.1)return [a,b];if(b>40.6&&b<41.8&&a>27.7&&a<30.1)return [b,a];return null}
+async function search(v,box,o){const co=parseCoord(v);if(co){$(box).innerHTML='';const ci=(()=>{const [x,z]=toXZ(co[0],co[1]);const nr=nearest(x,z,3);let near=null,bd=1e9;for(const d of DIST){const q=Math.hypot(d.x-x,d.z-z);if(q<bd){bd=q;near=d}}return (nr&&nr.d<60&&nr.w.name?nr.w.name+', ':'')+(near?near.n:'')})();
+    resBtn(box,o,'Koordinat '+co[0].toFixed(5)+', '+co[1].toFixed(5),ci,co[0],co[1],'Seçilen nokta ('+ci+')');$(box).firstChild.click();return}
+  if(/goo\.gl|maps\.app/.test(v)){$(box).innerHTML='<p class="note">Kısa Google bağlantıları açılamıyor. Google Haritalar\'da noktaya basılı tutup üstte çıkan koordinatı kopyala ve buraya yapıştır.</p>';return}
+  $(box).innerHTML='<p class="note">Aranıyor…</p>';await loadAra();
+  const loc=localSearch(v);$(box).innerHTML='';const qn=norm(v);for(const s of getSaved())if(norm(s[2]).includes(qn))resBtn(box,o,'★ '+s[2],'kayıtlı yer',s[0],s[1],s[2]);for(const e of loc)resBtn(box,o,e.n,e.d,e.la,e.lo,e.n+(e.d?' ('+e.d+')':''));
   try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=tr&countrycodes=tr&bounded=1&viewbox=27.9,41.65,29.98,40.75&q='+encodeURIComponent(v));const j=await r.json();
     if(j.length){const h=document.createElement('p');h.className='note';h.textContent='Adresler (internet):';$(box).append(h);
       for(const it of j){const parts=it.display_name.split(', ');resBtn(box,o,parts[0],parts.slice(1,4).join(', '),+it.lat,+it.lon,parts[0]+(parts[1]?', '+parts[1]:''))}}}
