@@ -207,7 +207,7 @@ const PLACES=[
 ['Büyükçekmece',41.0210,28.5850],['Silivri',41.0740,28.2470],['Çatalca',41.1430,28.4610],['Arnavutköy',41.1840,28.7400],
 ['Taksim',41.0369,28.9850],['Mecidiyeköy',41.0670,28.9955],['Levent',41.0810,29.0110],['Maslak',41.1100,29.0200],['Beşiktaş',41.0430,29.0070],['Şişli',41.0600,28.9870],['Kağıthane',41.0810,28.9730],['Eyüpsultan',41.0480,28.9340],['Fatih (Aksaray)',41.0110,28.9510],['Sarıyer',41.1670,29.0500],
 ['Kadıköy',40.9910,29.0270],['Üsküdar',41.0230,29.0150],['Ümraniye',41.0250,29.1150],['Ataşehir',40.9920,29.1170],['Kozyatağı',40.9750,29.0980],['Bostancı',40.9530,29.0950],['Maltepe',40.9350,29.1310],['Kartal',40.9000,29.1900],['Pendik',40.8780,29.2350],['Tuzla',40.8160,29.3000],['Çekmeköy',41.0350,29.1770],['Sancaktepe',41.0020,29.2310],['Sultanbeyli',40.9680,29.2620],['Beykoz',41.1340,29.0920],['Şile',41.1760,29.6120]].sort((a,b)=>a[0].localeCompare(b[0],'tr'));
-const DIST=[['Adalar',40.876,29.091],['Arnavutköy',41.184,28.740],['Ataşehir',40.984,29.107],['Avcılar',40.979,28.721],['Bağcılar',41.039,28.856],['Bahçelievler',41.000,28.861],['Bakırköy',40.980,28.872],['Başakşehir',41.093,28.802],['Bayrampaşa',41.046,28.900],['Beşiktaş',41.043,29.007],['Beykoz',41.134,29.092],['Beylikdüzü',40.982,28.640],['Beyoğlu',41.037,28.977],['Büyükçekmece',41.021,28.585],['Çatalca',41.143,28.461],['Çekmeköy',41.035,29.177],['Esenler',41.043,28.876],['Esenyurt',41.034,28.680],['Eyüpsultan',41.048,28.934],['Fatih',41.019,28.940],['Gaziosmanpaşa',41.064,28.912],['Güngören',41.022,28.872],['Kadıköy',40.991,29.027],['Kağıthane',41.081,28.973],['Kartal',40.889,29.191],['Küçükçekmece',41.000,28.780],['Maltepe',40.935,29.131],['Pendik',40.877,29.233],['Sancaktepe',41.002,29.231],['Sarıyer',41.167,29.050],['Silivri',41.074,28.247],['Sultanbeyli',40.968,29.262],['Sultangazi',41.107,28.868],['Şile',41.176,29.612],['Şişli',41.060,28.987],['Tuzla',40.816,29.300],['Ümraniye',41.016,29.124],['Üsküdar',41.023,29.015],['Zeytinburnu',40.994,28.904],['Levent',41.081,29.011],['Maslak',41.110,29.020],['Taksim',41.037,28.985],['Mecidiyeköy',41.067,28.996],['Kozyatağı',40.975,29.098],['Göztepe',40.978,29.060],['Halkalı',41.036,28.785],['İkitelli',41.068,28.800],['Yenibosna',40.999,28.827]].map(([n,a,b])=>{const [x,z]=toXZ(a,b);return {n,x,z}});
+const DIST=[['Adalar',40.876,29.091],['Arnavutköy',41.184,28.740],['Ataşehir',40.984,29.107],['Avcılar',40.979,28.721],['Bağcılar',41.039,28.856],['Bahçelievler',41.000,28.861],['Bakırköy',40.980,28.872],['Başakşehir',41.093,28.802],['Bayrampaşa',41.046,28.900],['Beşiktaş',41.043,29.007],['Beykoz',41.134,29.092],['Beylikdüzü',40.982,28.640],['Beyoğlu',41.037,28.977],['Büyükçekmece',41.021,28.585],['Çatalca',41.143,28.461],['Çekmeköy',41.035,29.177],['Esenler',41.043,28.876],['Esenyurt',41.034,28.680],['Eyüpsultan',41.048,28.934],['Fatih',41.019,28.940],['Gaziosmanpaşa',41.064,28.912],['Güngören',41.022,28.872],['Kadıköy',40.991,29.027],['Kağıthane',41.081,28.973],['Kartal',40.889,29.191],['Küçükçekmece',41.000,28.780],['Maltepe',40.935,29.131],['Pendik',40.877,29.233],['Sancaktepe',41.002,29.231],['Sarıyer',41.167,29.050],['Silivri',41.074,28.247],['Sultanbeyli',40.968,29.262],['Sultangazi',41.107,28.868],['Şile',41.176,29.612],['Şişli',41.060,28.987],['Tuzla',40.816,29.300],['Ümraniye',41.016,29.124],['Üsküdar',41.023,29.015],['Zeytinburnu',40.994,28.904],['Levent',41.081,29.011],['Maslak',41.110,29.020],['Taksim',41.037,28.985],['Mecidiyeköy',41.067,28.996],['Kozyatağı',40.975,29.098],['Göztepe',40.978,29.060],['Halkalı',41.036,28.785],['İkitelli',41.068,28.800],['Yenibosna',40.999,28.827],['Yeşilköy',40.963,28.825],['Florya',40.977,28.787],['Ataköy',40.983,28.853],['Şirinevler',40.993,28.843],['Sefaköy',41.004,28.800],['Güneşli',41.017,28.818],['Kocasinan',41.006,28.836],['Merter',41.010,28.889],['Topkapı',41.017,28.923],['Ortaköy',41.047,29.027],['Bostancı',40.953,29.095],['Kozyatağı',40.975,29.098]].map(([n,a,b])=>{const [x,z]=toXZ(a,b);return {n,x,z}});
 const $=id=>document.getElementById(id);
 const sprog=$('sprog');
 const hash=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)};
@@ -478,13 +478,19 @@ function astar(starts,goals,gx,gz){
   const nodes=[];for(let u=best;u>=0;u=prev[u])nodes.push(u);nodes.reverse();
   return {nodes,ways:nodes.map(n=>pway[n]),time:bestC};
 }
-function startSet(x,z,h){const nr=nearest(x,z,2)||nearest(x,z,10);if(!nr)return null;const w=nr.w,i=nr.s/2,A=w.nid[i],B=w.nid[i+1];
-  const L=Math.hypot(nr.dx,nr.dz)||1;let t=((x-nr.ax)*nr.dx+(z-nr.az)*nr.dz)/(L*L);t=Math.max(0,Math.min(1,t));const sp=SPEED[w.t];
-  const any=!isFinite(h);const fwd=any||(Math.sin(h)*nr.dx+(-Math.cos(h))*nr.dz)>=0;const out=[[B,(1-t)*L/sp+(fwd?0:10),nr.wi]];if(!(w.f&1))out.push([A,t*L/sp+(fwd&&!any?10:0),nr.wi]);
-  return {set:out,px:nr.ax+nr.dx*t,pz:nr.az+nr.dz*t}}
-function goalSet(x,z){const nr=nearest(x,z,3)||nearest(x,z,14);if(!nr)return null;const w=nr.w,i=nr.s/2;const L=Math.hypot(nr.dx,nr.dz)||1;
-  let t=((x-nr.ax)*nr.dx+(z-nr.az)*nr.dz)/(L*L);t=Math.max(0,Math.min(1,t));const sp=SPEED[w.t];
-  const out=[[w.nid[i],t*L/sp]];if(!(w.f&1))out.push([w.nid[i+1],(1-t)*L/sp]);return {set:out,px:nr.ax+nr.dx*t,pz:nr.az+nr.dz*t}}
+function candSegs(x,z,rc,max,mainOnly){const cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);const best=new Map();
+  for(let i=-rc;i<=rc;i++)for(let j=-rc;j<=rc;j++){const a=grid.get(key(cx+i,cz+j));if(!a)continue;
+    for(let n=0;n<a.length;n+=2){const wi=a[n],w=WAYS[wi];if(!w.nid||mainOnly&&w.region!=='main')continue;const p=w.p,s=a[n+1];const ax=p[s],az=p[s+1],dx=p[s+2]-ax,dz=p[s+3]-az,L2=dx*dx+dz*dz||1;
+      let t=((x-ax)*dx+(z-az)*dz)/L2;t=t<0?0:t>1?1:t;const d=Math.hypot(x-ax-t*dx,z-az-t*dz);const o=best.get(wi);if(!o||d<o.d)best.set(wi,{wi,w,s,t,d,ax,az,dx,dz,L:Math.sqrt(L2),px:ax+t*dx,pz:az+t*dz})}}
+  return [...best.values()].sort((a,b)=>a.d-b.d).slice(0,max)}
+function startSet(x,z,h,mainOnly){const cs=candSegs(x,z,mainOnly?20:2,mainOnly?6:12,mainOnly);if(!cs.length)return null;const any=!isFinite(h);const out=[],pt=new Map();
+  for(const c of cs){const w=c.w,i=c.s/2,A=w.nid[i],B=w.nid[i+1],sp=SPEED[w.t],pen=c.d/2;const fwd=any||(Math.sin(h)*c.dx+(-Math.cos(h))*c.dz)>=0;
+    out.push([B,(1-c.t)*c.L/sp+(fwd?0:10)+pen,c.wi]);if(!pt.has(B))pt.set(B,[c.px,c.pz]);if(!(w.f&1)){out.push([A,c.t*c.L/sp+(fwd&&!any?10:0)+pen,c.wi]);if(!pt.has(A))pt.set(A,[c.px,c.pz])}}
+  return {set:out,pt,px:cs[0].px,pz:cs[0].pz}}
+function goalSet(x,z,mainOnly){const cs=candSegs(x,z,mainOnly?20:3,mainOnly?6:25,mainOnly);if(!cs.length)return null;const out=[],pt=new Map();
+  for(const c of cs){const w=c.w,i=c.s/2,A=w.nid[i],B=w.nid[i+1],sp=SPEED[w.t],pen=c.d/2;
+    out.push([A,c.t*c.L/sp+pen]);if(!pt.has(A))pt.set(A,[c.px,c.pz]);if(!(w.f&1)){out.push([B,(1-c.t)*c.L/sp+pen]);if(!pt.has(B))pt.set(B,[c.px,c.pz])}}
+  return {set:out,pt,px:cs[0].px,pz:cs[0].pz}}
 
 function angleAt(pts,cum,i){ // giriş ve çıkış yönleri ~25 m
   let a=i-1;while(a>0&&cum[i]-cum[a]<25)a--;let b=i+1;while(b<pts.length/2-1&&cum[b]-cum[i]<25)b++;
@@ -493,9 +499,11 @@ function angleAt(pts,cum,i){ // giriş ve çıkış yönleri ~25 m
 function nameAhead(r,k,cum){for(let j=k;j<r.ways.length;j++){const w=WAYS[r.ways[j]];if(w.name)return w.name;if(cum[j]-cum[k]>400)break}return ''}
 
 function computeRoute(st0){st0=st0||S;
-  if(!NAV.dest)return false;const st=startSet(st0.x,st0.z,st0.h),gl=goalSet(NAV.dest[0],NAV.dest[1]);if(!st||!gl)return false;
-  const r=astar(st.set,gl.set,gl.px,gl.pz);if(!r)return false;
-  const P=[st.px,st.pz];for(const n of r.nodes)P.push(G.x[n],G.z[n]);P.push(gl.px,gl.pz);
+  if(!NAV.dest)return false;let st=startSet(st0.x,st0.z,st0.h),gl=goalSet(NAV.dest[0],NAV.dest[1]);if(!st||!gl)return false;
+  let r=astar(st.set,gl.set,gl.px,gl.pz);
+  if(!r){const s2=startSet(st0.x,st0.z,st0.h,true)||st,g2=goalSet(NAV.dest[0],NAV.dest[1],true)||gl;const ss={set:st.set.concat(s2.set),pt:new Map([...s2.pt,...st.pt])},gg={set:gl.set.concat(g2.set),pt:new Map([...g2.pt,...gl.pt])};r=astar(ss.set,gg.set,gl.px,gl.pz);st=ss;gl=gg}
+  if(!r)return false;const sp0=st.pt.get(r.nodes[0])||[G.x[r.nodes[0]],G.z[r.nodes[0]]],gp=gl.pt.get(r.nodes[r.nodes.length-1])||[G.x[r.nodes[r.nodes.length-1]],G.z[r.nodes[r.nodes.length-1]]];
+  const P=[sp0[0],sp0[1]];for(const n of r.nodes)P.push(G.x[n],G.z[n]);P.push(gp[0],gp[1]);
   const pts=new Float32Array(P);const n=pts.length/2,cum=new Float32Array(n);for(let i=1;i<n;i++)cum[i]=cum[i-1]+Math.hypot(pts[i*2]-pts[i*2-2],pts[i*2+1]-pts[i*2-1]);
   // her nokta için çıkış yolu: nokta i (i>=1) -> r.ways[i] (i-1. düğümden sonraki kenar)
   const man=[];let lastName=WAYS[r.ways[0]].name;
@@ -716,7 +724,7 @@ $('dgo').onclick=async()=>{const dest=TO.p;if(!dest){$('dmsg').textContent='Var�
   const demo=$('sdest').dataset.demo==='1';let sx,sz,sh=0;const cur=from[3]==='cur';
   if(cur){if(POS.has){sx=POS.fx;sz=POS.fz;sh=POS.h}else{$('dmsg').textContent='Henüz konum gelmedi, birkaç saniye bekle.';return}}else[sx,sz]=toXZ(from[0],from[1]);
   const [dx,dz]=toXZ(dest[0],dest[1]);$('dmsg').textContent='Rota hesaplanıyor…';$('dgo').disabled=true;
-  await Promise.all([ensureRegions(sx,sz,600),ensureRegions(dx,dz,600)]);ensureGraph();$('dgo').disabled=false;
+  await Promise.all([ensureRegions(sx,sz,1200),ensureRegions(dx,dz,1200)]);ensureGraph();$('dgo').disabled=false;
   if(!cur)sh=NaN;
   NAV.dest=[dx,dz];NAV.destName=dest[2];NAV.start={x:sx,z:sz,h:sh,cur};
   if(!computeRoute(NAV.start)){$('dmsg').textContent='Rota bulunamadı. Başka bir nokta dene.';return}
