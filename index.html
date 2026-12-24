@@ -514,12 +514,12 @@ function candSegs(x,z,rc,max,mainOnly){const cx=Math.floor(x/CELL),cz=Math.floor
   return [...best.values()].sort((a,b)=>a.d-b.d).slice(0,max)}
 function startSet(x,z,h,mainOnly){const cs=candSegs(x,z,mainOnly?20:2,mainOnly?6:12,mainOnly);if(!cs.length)return null;const any=!isFinite(h);const out=[],pt=new Map();
   for(const c of cs){const w=c.w,i=c.s/2,A=w.nid[i],B=w.nid[i+1],sp=SPEED[w.t],pen=c.d/2;const fwd=any||(Math.sin(h)*c.dx+(-Math.cos(h))*c.dz)>=0;
-    out.push([B,(1-c.t)*c.L/sp+(fwd?0:10)+pen,c.wi]);if(!pt.has(B))pt.set(B,[c.px,c.pz]);if(!(w.f&1)){out.push([A,c.t*c.L/sp+(fwd&&!any?10:0)+pen,c.wi]);if(!pt.has(A))pt.set(A,[c.px,c.pz])}}
-  return {set:out,pt,px:cs[0].px,pz:cs[0].pz}}
+    out.push([B,(1-c.t)*c.L/sp+(fwd?0:10)+pen,c.wi,c.d]);if(!pt.has(B))pt.set(B,[c.px,c.pz]);if(!(w.f&1)){out.push([A,c.t*c.L/sp+(fwd&&!any?10:0)+pen,c.wi,c.d]);if(!pt.has(A))pt.set(A,[c.px,c.pz])}}
+  return {set:out,pt,px:cs[0].px,pz:cs[0].pz,dmin:cs[0].d}}
 function goalSet(x,z,mainOnly){const cs=candSegs(x,z,mainOnly?20:3,mainOnly?6:25,mainOnly);if(!cs.length)return null;const out=[],pt=new Map();
   for(const c of cs){const w=c.w,i=c.s/2,A=w.nid[i],B=w.nid[i+1],sp=SPEED[w.t],pen=c.d/2;
-    out.push([A,c.t*c.L/sp+pen]);if(!pt.has(A))pt.set(A,[c.px,c.pz]);if(!(w.f&1)){out.push([B,(1-c.t)*c.L/sp+pen]);if(!pt.has(B))pt.set(B,[c.px,c.pz])}}
-  return {set:out,pt,px:cs[0].px,pz:cs[0].pz}}
+    out.push([A,c.t*c.L/sp+pen,0,c.d]);if(!pt.has(A))pt.set(A,[c.px,c.pz]);if(!(w.f&1)){out.push([B,(1-c.t)*c.L/sp+pen,0,c.d]);if(!pt.has(B))pt.set(B,[c.px,c.pz])}}
+  return {set:out,pt,px:cs[0].px,pz:cs[0].pz,dmin:cs[0].d}}
 
 function angleAt(pts,cum,i){ // giriş ve çıkış yönleri ~25 m
   let a=i-1;while(a>0&&cum[i]-cum[a]<25)a--;let b=i+1;while(b<pts.length/2-1&&cum[b]-cum[i]<25)b++;
@@ -527,8 +527,10 @@ function angleAt(pts,cum,i){ // giriş ve çıkış yönleri ~25 m
   return Math.atan2(ix*oz-iz*ox,ix*ox+iz*oz)*180/Math.PI} // + = sağ
 function nameAhead(r,k,cum){for(let j=k;j<r.ways.length;j++){const w=WAYS[r.ways[j]];if(w.name)return w.name;if(cum[j]-cum[k]>400)break}return ''}
 
+function tight(S0){if(!S0||!S0.dmin&&S0.dmin!==0)return S0;const set=S0.set.filter(e=>e[3]<=S0.dmin+30);return set.length?{set,pt:S0.pt,px:S0.px,pz:S0.pz}:S0}
 function routeLeg(from,to){let st=startSet(from.x,from.z,from.h),gl=goalSet(to[0],to[1]);if(!st||!gl)return null;
-  let r=astar(st.set,gl.set,gl.px,gl.pz);
+  // önce gerçekten en yakın yollar (en yakın +30 m), olmazsa daha geniş çevre
+  let r=astar(tight(st).set,tight(gl).set,gl.px,gl.pz);if(r){st=tight(st);gl=tight(gl)}else r=astar(st.set,gl.set,gl.px,gl.pz);
   if(!r){const s2=startSet(from.x,from.z,from.h,true)||st,g2=goalSet(to[0],to[1],true)||gl;const ss={set:st.set.concat(s2.set),pt:new Map([...s2.pt,...st.pt])},gg={set:gl.set.concat(g2.set),pt:new Map([...g2.pt,...gl.pt])};r=astar(ss.set,gg.set,gl.px,gl.pz);st=ss;gl=gg}
   if(!r)return null;const N=r.nodes;const sp0=st.pt.get(N[0])||[G.x[N[0]],G.z[N[0]]],gp=gl.pt.get(N[N.length-1])||[G.x[N[N.length-1]],G.z[N[N.length-1]]];
   return {nodes:N,ways:r.ways,time:r.time,sp0,gp}}
