@@ -765,18 +765,10 @@ function localSearch(v){const q=norm(v).split(' ').filter(Boolean).map(canon);if
   out.sort((a,b)=>b[0]-a[0]);return out.slice(0,8).map(x=>x[1])}
 function resBtn(box,o,title,sub,lat,lon,label){const b=document.createElement('button');const tt=document.createElement('b');tt.textContent=title;b.append(tt,document.createTextNode(sub?' · '+sub:''));
   b.onclick=()=>{setPick(o,[lat,lon,label]);b.style.outline='2px solid var(--cy)'};$(box).append(b)}
-function parseCoord(v){v=v.trim();const ok=(a,b)=>a>40.6&&a<41.8&&b>27.7&&b<30.1?[a,b]:(b>40.6&&b<41.8&&a>27.7&&a<30.1?[b,a]:null);
-  // derece-dakika-saniye: 41°00'16.2"N 28°50'10.0"E
-  let m=v.match(/(\d{1,2})\s*[°º]\s*(\d{1,2})\s*['′’]\s*([\d.,]+)\s*["″”]?\s*[NK]?[\s,;]+(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′’]\s*([\d.,]+)\s*["″”]?/i);
-  if(m){const f=(d,mi,s)=>+d+ +mi/60+parseFloat(s.replace(',','.'))/3600;return ok(f(m[1],m[2],m[3]),f(m[4],m[5],m[6]))}
-  m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);if(m)return ok(+m[1],+m[2]);
-  // ondalık virgül: 41,0045 28,8361
-  m=v.match(/^(\d{2}),(\d{3,})\s*[;\s]\s*(\d{2}),(\d{3,})$/)||v.match(/^(\d{2}),(\d{3,}),\s+(\d{2}),(\d{3,})$/);if(m)return ok(+(m[1]+'.'+m[2]),+(m[3]+'.'+m[4]));
-  // metnin içindeki ilk iki ondalık sayı (bağlantılar, "41.0045,+28.8361" vb.)
-  const ns=[...v.matchAll(/-?\d{2,3}\.\d{3,}/g)].map(x=>+x[0]);for(let i=0;i<ns.length-1;i++){const r=ok(ns[i],ns[i+1]);if(r)return r}
-  return null}
+function parseCoord(v){let m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|ll|query|destination|daddr)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/)||v.match(/^\s*(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)\s*$/);
+  if(!m)return null;const a=+m[1],b=+m[2];if(a>40.6&&a<41.8&&b>27.7&&b<30.1)return [a,b];if(b>40.6&&b<41.8&&a>27.7&&a<30.1)return [b,a];return null}
 async function search(v,box,o){const co=parseCoord(v);if(co){$(box).innerHTML='';const ci=(()=>{const [x,z]=toXZ(co[0],co[1]);const nr=nearest(x,z,3);let near=null,bd=1e9;for(const d of DIST){const q=Math.hypot(d.x-x,d.z-z);if(q<bd){bd=q;near=d}}return (nr&&nr.d<60&&nr.w.name?nr.w.name+', ':'')+(near?near.n:'')})();
-    resBtn(box,o,'Koordinat '+co[0].toFixed(5)+', '+co[1].toFixed(5),ci,co[0],co[1],'Nokta '+co[0].toFixed(5)+', '+co[1].toFixed(5)+' ('+ci+')');$(box).firstChild.click();return}
+    resBtn(box,o,'Koordinat '+co[0].toFixed(5)+', '+co[1].toFixed(5),ci,co[0],co[1],'Seçilen nokta ('+ci+')');$(box).firstChild.click();return}
   if(/goo\.gl|maps\.app/.test(v)){$(box).innerHTML='<p class="note">Kısa Google bağlantıları açılamıyor. Google Haritalar\'da noktaya basılı tutup üstte çıkan koordinatı kopyala ve buraya yapıştır.</p>';return}
   $(box).innerHTML='<p class="note">Aranıyor…</p>';await loadAra();
   const loc=localSearch(v);$(box).innerHTML='';const qn=norm(v);for(const s of getSaved())if(norm(s[2]).includes(qn))resBtn(box,o,'★ '+s[2],'kayıtlı yer',s[0],s[1],s[2]);for(const e of loc)resBtn(box,o,e.n,e.d,e.la,e.lo,e.n+(e.d?' ('+e.d+')':''));
